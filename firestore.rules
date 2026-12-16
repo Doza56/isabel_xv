@@ -1,0 +1,120 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isNonEmptyString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Colección de administradores: solo lectura del propio documento o por admins; escritura bloqueada desde cliente
+    match /admins/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow write: if false;
+    }
+
+    // Configuración pública del evento: lectura pública, escritura exclusiva de admins
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Confirmaciones de asistencia (RSVP):
+    // - Invitados solo pueden crear (id = slug único del nombre normalizado para evitar duplicados sin exponer lecturas)
+    // - Lectura, edición y eliminación exclusivas de administradores
+    match /guests/{guestId} {
+      allow read: if isAdmin();
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'fullName', 'normalizedName', 'attendance', 'companions', 'comment', 'createdAt', 'updatedAt'
+        ]) &&
+        isNonEmptyString(request.resource.data.fullName, 3, 90) &&
+        isNonEmptyString(request.resource.data.normalizedName, 3, 90) &&
+        request.resource.data.attendance in ['yes', 'no'] &&
+        request.resource.data.companions is int &&
+        request.resource.data.companions >= 0 &&
+        request.resource.data.companions <= 20 &&
+        (request.resource.data.attendance == 'yes' || request.resource.data.companions == 0) &&
+        isOptionalString(request.resource.data.comment, 280) &&
+        request.resource.data.createdAt == request.time &&
+        request.resource.data.updatedAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Libro de deseos:
+    // - Lectura pública SOLO de deseos aprobados
+    // - Invitados solo pueden crear en estado 'pending'
+    // - Moderación y eliminación exclusivas de administradores
+    match /wishes/{wishId} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'guestName', 'message', 'status', 'createdAt', 'approvedAt'
+        ]) &&
+        isNonEmptyString(request.resource.data.guestName, 2, 70) &&
+        isNonEmptyString(request.resource.data.message, 6, 420) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.approvedAt == null &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // Álbum colaborativo (metadatos):
+    // - Lectura pública SOLO de recuerdos aprobados (los pendientes/rechazados solo son visibles para admins)
+    // - Invitados con sesión (anónima o autenticada) solo pueden crear en estado 'pending'
+    //   con uploadedBy == request.auth.uid
+    // - Soporta proveedor gratuito Cloudinary y Firebase Storage
+    // - Ningún invitado puede cambiar status ni borrar archivos de otros
+    match /media/{mediaId} {
+      allow read: if resource.data.status == 'approved' || isAdmin();
+      allow create: if
+        isSignedIn() &&
+        request.resource.data.keys().hasOnly([
+          'guestName', 'description', 'type', 'storageProvider', 'storagePath',
+          'thumbnailPath', 'downloadUrl', 'thumbnailUrl', 'mimeType', 'size',
+          'duration', 'status', 'createdAt', 'approvedAt', 'uploadedBy'
+        ]) &&
+        request.resource.data.uploadedBy == request.auth.uid &&
+        isNonEmptyString(request.resource.data.guestName, 2, 70) &&
+        isOptionalString(request.resource.data.description, 240) &&
+        request.resource.data.type in ['image', 'video'] &&
+        request.resource.data.storageProvider in ['cloudinary', 'firebase'] &&
+        request.resource.data.storagePath is string &&
+        (
+          (request.resource.data.storageProvider == 'firebase' &&
+            request.resource.data.storagePath.matches('^media/pending/' + mediaId + '/.+')) ||
+          (request.resource.data.storageProvider == 'cloudinary' &&
+            request.resource.data.storagePath.matches('^cloudinary/.+') &&
+            request.resource.data.downloadUrl is string &&
+            request.resource.data.downloadUrl.matches('^https://res\\.cloudinary\\.com/.+'))
+        ) &&
+        isOptionalString(request.resource.data.thumbnailPath, 300) &&
+        isOptionalString(request.resource.data.downloadUrl, 600) &&
+        isOptionalString(request.resource.data.thumbnailUrl, 600) &&
+        isNonEmptyString(request.resource.data.mimeType, 5, 80) &&
+        request.resource.data.size is int &&
+        request.resource.data.size > 0 &&
+        request.resource.data.size <= 150 * 1024 * 1024 &&
+        (request.resource.data.duration == null || (request.resource.data.duration is number && request.resource.data.duration >= 0 && request.resource.data.duration <= 300)) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.approvedAt == null &&
+        request.resource.data.createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

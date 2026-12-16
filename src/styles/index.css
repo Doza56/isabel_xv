@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+@theme {
+  --color-rose-pastel: #FCE4EC;
+  --color-rose-light: #F8BBD0;
+  --color-rose-medium: #EC78A9;
+  --color-rose-intense: #C2185B;
+  --color-rose-dusty: #EAD1DC;
+  --color-gold-soft: #D8B77A;
+  --color-ink: #49333D;
+
+  --font-script: "Great Vibes", cursive;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+    color: var(--color-ink);
+    background-color: #ffffff;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    -webkit-tap-highlight-color: rgba(236, 120, 169, 0.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+.font-script {
+  font-family: var(--font-script);
+}
+
+.font-serif-elegant {
+  font-family: var(--font-serif);
+}
+
+.watercolor-backdrop {
+  background-image:
+    radial-gradient(circle at 12% 18%, rgba(252, 228, 236, 0.85) 0%, transparent 45%),
+    radial-gradient(circle at 88% 12%, rgba(248, 187, 208, 0.45) 0%, transparent 42%),
+    radial-gradient(circle at 82% 82%, rgba(234, 209, 220, 0.55) 0%, transparent 48%),
+    radial-gradient(circle at 18% 85%, rgba(216, 183, 122, 0.14) 0%, transparent 40%);
+}
+
+.card-romantic {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(234, 209, 220, 0.85);
+  box-shadow: 0 20px 50px -20px rgba(194, 24, 91, 0.14), 0 8px 20px -12px rgba(73, 51, 61, 0.08);
+}
+
+.gold-hairline {
+  background: linear-gradient(90deg, transparent, #D8B77A, transparent);
+}
