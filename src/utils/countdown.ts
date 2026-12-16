@@ -31,10 +31,10 @@ export function getCalendarDateInTimezone(date: Date, timeZone = 'America/Lima')
  * Construye el instante exacto del evento en America/Lima.
  */
 export function getEventTargetTimestamp(eventDateISO: string, eventTime24: string): number {
-  const safeTime = /^\d{2}:\d{2}$/.test(eventTime24) ? eventTime24 : '14:00';
+  const safeTime = /^\d{2}:\d{2}$/.test(eventTime24) ? eventTime24 : '16:00';
   const isoString = `${eventDateISO}T${safeTime}:00${LIMA_OFFSET_SUFFIX}`;
   const parsed = Date.parse(isoString);
-  return Number.isNaN(parsed) ? Date.parse(`2026-12-22T14:00:00${LIMA_OFFSET_SUFFIX}`) : parsed;
+  return Number.isNaN(parsed) ? Date.parse(`2026-12-22T16:00:00${LIMA_OFFSET_SUFFIX}`) : parsed;
 }
 
 /**

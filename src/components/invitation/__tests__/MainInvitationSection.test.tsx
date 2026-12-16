@@ -34,7 +34,7 @@ describe('MainInvitationSection', () => {
     expect(screen.getByText('22')).toBeInTheDocument();
     expect(screen.getByText('DICIEMBRE')).toBeInTheDocument();
     expect(screen.getByText('2026')).toBeInTheDocument();
-    expect(screen.getByText('02:00 PM')).toBeInTheDocument();
+    expect(screen.getByText('04:00 PM')).toBeInTheDocument();
     expect(screen.getByText('Finca Viviana')).toBeInTheDocument();
     expect(
       screen.getByText(/Prolongación Trujillo #1501, El Tambo - Huancayo, Perú/i)
